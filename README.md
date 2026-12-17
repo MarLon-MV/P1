@@ -7,9 +7,7 @@ Proyecto de clasificación de imágenes con TinyML que corre en una placa **Ardu
 Partimos de la carpeta de librería Arduino generada por **Edge Impulse** (`MarLon-project-1_inferencing`, exportada desde el proyecto *MarLon-project-1*, impulse #1). A partir de ella:
 
 - La librería del modelo se copió a [lib/MarLon-project-1_inferencing/](lib/MarLon-project-1_inferencing/) (sin la carpeta `examples/`).
-- El ejemplo `examples/nano_ble33_sense/nano_ble33_sense_camera` se adaptó a [src/main.cpp](src/main.cpp) para PlatformIO. Los cambios fueron:
-  - Se añadió `#include <Arduino.h>`.
-  - Se añadieron los prototipos de función, que el IDE de Arduino genera solo y PlatformIO no.
+- [src/main.cpp](src/main.cpp) es un firmware propio que recibe imágenes por USB y las clasifica (sin cámara).
 - Se creó [platformio.ini](platformio.ini) para la placa `nano33ble`.
 
 ## Modelo
@@ -23,13 +21,15 @@ Partimos de la carpeta de librería Arduino generada por **Edge Impulse** (`MarL
 ## Hardware necesario
 
 - Arduino Nano 33 BLE Sense.
-- Módulo de cámara **OV7675**. La placa no trae cámara integrada y sin ella el sketch falla al iniciar.
+- Cable USB. No hace falta cámara: las fotos se envían desde el PC.
 
 ## Estructura
 
 ```
 platformio.ini                       configuración de PlatformIO
-src/main.cpp                         captura de la cámara + inferencia
+src/main.cpp                         firmware: recibe imagen por serie + inferencia
+tools/send_images.py                 envía las fotos de images/ a la placa
+images/                              fotos de prueba (jpg, png, bmp, webp)
 lib/MarLon-project-1_inferencing/    librería del modelo exportada por Edge Impulse
 ```
 
@@ -42,6 +42,19 @@ pio run                  # compilar
 pio run -t upload        # subir a la placa
 pio device monitor       # monitor serie (115200)
 ```
+
+## Probar con fotos
+
+1. Pon tus fotos en [images/](images/) (puedes usar subcarpetas).
+2. Sube el firmware (`pio run -t upload`) y cierra el monitor serie.
+3. Ejecuta:
+   ```
+   pip install pyserial pillow
+   python tools/send_images.py images
+   ```
+   Para cada foto imprime la clase ganadora, las probabilidades y el tiempo de inferencia en la placa.
+
+Las fotos se ajustan a 96×96 con el lado largo a 96 y relleno negro, según el modelo (*fit longest axis*).
 
 Si la placa no aparece como puerto, pulsa dos veces el botón de reset para entrar en modo bootloader.
 
