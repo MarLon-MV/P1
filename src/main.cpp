@@ -18,7 +18,7 @@ static int get_data(size_t offset, size_t length, float *out_ptr) {
     return 0;
 }
 
-static bool wait_magic() {
+static void wait_magic() {
     size_t matched = 0;
     while (matched < MAGIC_LEN) {
         if (!Serial.available()) continue;
@@ -26,7 +26,6 @@ static bool wait_magic() {
         if (c == MAGIC[matched]) matched++;
         else matched = (c == MAGIC[0]) ? 1 : 0;
     }
-    return true;
 }
 
 static bool read_image() {

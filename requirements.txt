@@ -1,0 +1,4 @@
+pyserial
+pillow
+numpy
+opencv-python

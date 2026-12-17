@@ -7,7 +7,7 @@ Proyecto de clasificación de imágenes con TinyML que corre en una placa **Ardu
 Partimos de la carpeta de librería Arduino generada por **Edge Impulse** (`MarLon-project-1_inferencing`, exportada desde el proyecto *MarLon-project-1*, impulse #1). A partir de ella:
 
 - La librería del modelo se copió a [lib/MarLon-project-1_inferencing/](lib/MarLon-project-1_inferencing/) (sin la carpeta `examples/`).
-- [src/main.cpp](src/main.cpp) es un firmware propio que recibe imágenes por USB y las clasifica (sin cámara).
+- [src/main.cpp](src/main.cpp) es un firmware propio que recibe imágenes por USB y las clasifica.
 - Se creó [platformio.ini](platformio.ini) para la placa `nano33ble`.
 
 ## Modelo
@@ -21,13 +21,15 @@ Partimos de la carpeta de librería Arduino generada por **Edge Impulse** (`MarL
 ## Hardware necesario
 
 - Arduino Nano 33 BLE Sense.
-- Cable USB. No hace falta cámara: las fotos se envían desde el PC.
+- Módulo de cámara **OV7675** conectado a la placa (solo para sacar las fotos).
+- Cable USB.
 
 ## Estructura
 
 ```
 platformio.ini                       configuración de PlatformIO
 src/main.cpp                         firmware: recibe imagen por serie + inferencia
+tools/capture_photos.py              fotos con la cámara de la placa (firmware de Edge Impulse)
 tools/send_images.py                 envía las fotos de images/ a la placa
 images/                              fotos de prueba (jpg, png, bmp, webp)
 lib/MarLon-project-1_inferencing/    librería del modelo exportada por Edge Impulse
@@ -40,16 +42,22 @@ Abre esta carpeta en VS Code con la extensión PlatformIO, o usa la terminal:
 ```
 pio run                  # compilar
 pio run -t upload        # subir a la placa
-pio device monitor       # monitor serie (115200)
+```
+
+## Entorno de Python
+
+```
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
 ```
 
 ## Probar con fotos
 
-1. Pon tus fotos en [images/](images/) (puedes usar subcarpetas).
-2. Sube el firmware (`pio run -t upload`) y cierra el monitor serie.
+1. **Sacar fotos con la cámara de la placa:** con el firmware de Edge Impulse cargado en la placa (el de captura de datos), ejecuta `python tools/capture_photos.py [clase]`. ESPACIO = guardar, D = borrar la última, Q = salir. Se guardan directamente en `images/` como `<clase>_001.png`, `<clase>_002.png`... También puedes copiar tus propias fotos a `images/`.
+2. **Clasificar:** sube este firmware (`pio run -t upload`) y cierra cualquier monitor serie.
 3. Ejecuta:
    ```
-   pip install pyserial pillow
    python tools/send_images.py images
    ```
    Para cada foto imprime la clase ganadora, las probabilidades y el tiempo de inferencia en la placa.
