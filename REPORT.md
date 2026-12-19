@@ -5,7 +5,7 @@
 Build an object recognizer with Edge Impulse and run it on a real microcontroller. The system classifies a 96×96 colour image into one of four classes:
 
 | Class | Description |
-|---|---|
+| --- | --- |
 | `background` | empty scene, no object |
 | `coin` | a coin |
 | `hard_case` | a hard case |
@@ -21,7 +21,7 @@ Hardware: **Arduino Nano 33 BLE Sense** (Cortex-M4F, 64 MHz, 256 KB RAM) with an
 All images were captured with the board's own camera (OV7675, 160×120) using the Edge Impulse firmware and [tools/capture_photos.py](tools/capture_photos.py), then uploaded to Edge Impulse.
 
 | | |
-|---|---|
+| --- | --- |
 | Total | 200 images (50 per class) |
 | Training set | 160 images |
 | Test set | 40 images |
@@ -38,7 +38,7 @@ The dataset is available in the Edge Impulse project (shared with the teacher as
 **Network** (Keras, trained in Edge Impulse):
 
 | Layer | Setting |
-|---|---|
+| --- | --- |
 | Input | 27,648 features (96 × 96 × 3) |
 | 2D conv / pool | 16 filters, kernel size 3 |
 | 2D conv / pool | 32 filters, kernel size 3 |
@@ -59,7 +59,7 @@ The validation set is small (a share of the 160 training images), so a perfect s
 The model was exported as an Arduino library and compiled with the **EON™ Compiler**. Edge Impulse's estimate for this board:
 
 | | |
-|---|---|
+| --- | --- |
 | Inference time | 650 ms |
 | Peak RAM | 182.9 KB |
 | Flash | 106.2 KB |
@@ -85,7 +85,7 @@ Test set: 30 photos in [images/](images/) (10 per class), sent to the board with
 `python tools/send_images.py images --mode squash`.
 
 | Class | Correct |
-|---|---|
+| --- | --- |
 | `coin` | 10 / 10 |
 | `hard_case` | 10 / 10 |
 | `pen` | 8 / 10 |
@@ -96,7 +96,7 @@ The two `pen` misses (`pen_002`, `pen_006`) were classified as `coin` (59 % and 
 ### Inference time
 
 | | Time |
-|---|---|
+| --- | --- |
 | Edge Impulse estimate | 650 ms |
 | Measured on the board (`-O3`) | about 1157 ms |
 | Measured on the board (default `-Os`) | about 1715 ms |
@@ -110,5 +110,26 @@ Setup, firmware upload, photo capture and testing are described step by step in 
 ## 7. Limitations and possible improvements
 
 - Small dataset (50 images per class, one camera, a few backgrounds): the model is likely to be sensitive to lighting, distance and background.
-- The board test would be stronger with new photos of all four classes, including `background`, taken after training.
+
 - The inference time measured on the board (about 1157 ms) is higher than Edge Impulse's estimate (650 ms). The Edge Impulse value is only an estimate, not a measurement on this specific board and build.
+
+## 8. Conclusion
+
+The project reached its goal: an object recognizer trained in Edge Impulse that runs on an Arduino Nano 33 BLE Sense and correctly classifies `coin`, `hard_case` and `pen` photos.
+
+**Edge Impulse vs. the real board**
+
+| | Accuracy |
+|---|---|
+| Edge Impulse, validation set (confusion matrix) | 100 % (every class 100 %, F1 = 1.00) |
+| Real board, 30 photos | 93 % (28 / 30) |
+
+The two results are close but not identical. `coin` and `hard_case` kept 100 % on the board; the whole difference comes from `pen`, where 2 of 10 photos were classified as `coin` (with `pen` as a close second choice, 38 % and 34 %).
+
+Likely reasons for the gap (not verified one by one):
+
+- **The validation set is small and very similar to the training data.** All photos come from the same camera, with similar lighting and backgrounds, so a perfect score on it mostly shows that the classes are easy to separate on this data. It does not guarantee the same result on every new photo.
+- **The two evaluations are not the same pipeline.** On the board the photos are resized to 96×96 and sent over USB, and the model runs in its quantized (int8) version. Small differences in the input can move a borderline prediction.
+- **The sample is small.** With 30 photos, each mistake is worth 3.3 percentage points, so 100 % and 93 % are not far apart statistically.
+
+In short, the 100 % in Edge Impulse is a good sign that the model learned the task, and the board test is the more realistic number. To improve it, the most useful step would be to add more varied photos of `pen` (different orientations, distances and positions) and retrain.
