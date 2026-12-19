@@ -93,6 +93,12 @@ void loop() {
         return;
     }
 
+    // dsp_ms includes the time spent waiting for the pixels to arrive over USB
+    Serial.print("TIMING dsp_ms=");
+    Serial.print(result.timing.dsp);
+    Serial.print(" nn_ms=");
+    Serial.println(result.timing.classification);
+
     Serial.print("RESULT");
     for (size_t i = 0; i < EI_CLASSIFIER_LABEL_COUNT; i++) {
         Serial.print(' ');

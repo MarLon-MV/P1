@@ -5,7 +5,11 @@ Usage: python tools/send_images.py [folder] [--port /dev/cu.usbmodemXXXX]
 Images are resized to 96x96 according to --mode (fit: longest side to 96 with black
 padding; crop: center crop; squash: stretch).
 """
-import argparse, glob, os, sys, time
+import argparse
+import glob
+import os
+import sys
+import time
 import serial
 from serial.tools import list_ports
 from PIL import Image, ImageOps
@@ -56,6 +60,8 @@ def main():
     ser.reset_input_buffer()
 
     stats = {}
+    print(f"\nMode: {a.mode}   (✓ = correct, ✗ = wrong; the percentages are how likely the model thinks each class is)\n")
+    header_done = False
     for f in files:
         try:
             ser.write(b"IMG!")
@@ -69,22 +75,32 @@ def main():
                 if ser.read(1) != b"k":
                     raise TimeoutError
         except (serial.SerialTimeoutException, TimeoutError):
-            print(f"{f}: the board is not acknowledging data (is the right firmware loaded?)")
+            print(
+                f"{f}: the board is not acknowledging data (is the right firmware loaded?)")
             break
-        line, deadline = "", time.time() + 15
+        line, deadline, timing = "", time.time() + 15, ""
         while time.time() < deadline:
             line = ser.readline().decode(errors="replace").strip()
+            if line.startswith("TIMING"):
+                timing = line[len("TIMING "):]
             if line.startswith(("RESULT", "ERROR")):
                 break
         if line.startswith("RESULT"):
             parts = line.split()[1:-1]
             scores = {k: float(v) for k, v in (p.split("=") for p in parts)}
             best = max(scores, key=scores.get)
-            ms = line.split("time_ms=")[1]
-            print(f"{f}: {best} ({scores[best]:.0%})  {scores}  {ms} ms", flush=True)
             true = os.path.basename(f).rsplit("_", 1)[0]
             ok, n = stats.get(true, (0, 0))
             stats[true] = (ok + (best == true), n + 1)
+            nn = dict(t.split("=") for t in timing.split()).get("nn_ms", "0")
+            if not header_done:
+                header_done = True
+                cols = "".join(f"{c:>11}" for c in scores)
+                print(f"    {'image':<18}{cols}   inf. time")
+                print("    " + "-" * (18 + 11 * len(scores) + 12))
+            row = "".join(f"{v:>10.0%} " for v in scores.values())
+            print(f" {'✓' if best == true else '✗'}  {os.path.basename(f):<18}"
+                  f"{row}  {nn} ms", flush=True)
         elif line.startswith("ERROR"):
             print(f"{f}: {line}")
         else:
@@ -92,9 +108,14 @@ def main():
                   f"and the serial monitor closed?")
             break
 
-    print(f"\nSummary (mode={a.mode}):")
+    print("\nResults per class:")
+    total_ok = total_n = 0
     for k, (ok, n) in sorted(stats.items()):
-        print(f"  {k}: {ok}/{n}")
+        total_ok, total_n = total_ok + ok, total_n + n
+        print(f"  {k:<10} {ok:>2}/{n:<2}  {'█' * ok}{'░' * (n - ok)}  {ok / n:.0%}")
+    if total_n:
+        print(
+            f"  {'TOTAL':<10} {total_ok:>2}/{total_n:<2}  {total_ok / total_n:.0%}")
 
 
 if __name__ == "__main__":
