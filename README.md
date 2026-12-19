@@ -82,9 +82,21 @@ The board can only run **one firmware at a time**, so the workflow has two phase
    ```
    For each photo it prints the winning class, the probabilities and the inference time on the board.
 
-Photos are fitted to 96×96 with the long side scaled to 96 and black padding, as the model requires (*fit longest axis*).
+Photos are resized to 96×96 according to `--mode`:
 
-Each photo takes about 4 s on the board (inference time).
+| Mode | What it does |
+|---|---|
+| `fit` (default) | long side scaled to 96, black padding (letterbox) |
+| `crop` | center crop |
+| `squash` | stretch to 96×96, ignoring the aspect ratio |
+
+```
+python tools/send_images.py images --mode squash
+```
+
+The output is a table with the probability of every class for each photo, the network inference time in ms, and a per-class summary at the end. The class of each photo is taken from its file name (`pen_003.png` → `pen`).
+
+On the board the network takes about 1.2 s per photo. Receiving the pixels over USB adds about 2.3 s, so each photo takes about 3.4 s in total. The firmware is built with `-O3` (see [platformio.ini](platformio.ini)); with the default `-Os` the network took about 1.7 s.
 
 To take more photos afterwards, flash the Edge Impulse firmware again.
 
