@@ -84,7 +84,13 @@ The board can only run **one firmware at a time**, so the workflow has two phase
 
 Photos are fitted to 96×96 with the long side scaled to 96 and black padding, as the model requires (*fit longest axis*).
 
+Each photo takes about 4 s on the board (inference time).
+
 To take more photos afterwards, flash the Edge Impulse firmware again.
+
+### Notes on the transfer protocol
+
+The model needs ~220 KB of the board's 256 KB of RAM, so `src/main.cpp` never stores the whole image: it reads the pixels from USB as the model asks for them. The board also drops data when it receives USB packets of 64 bytes or more, so `tools/send_images.py` sends the image in pieces of 32 bytes and waits for an acknowledgement (`k`) every 192 bytes. If you change `CHUNK` in one file, change it in the other.
 
 ## Updating the model
 
