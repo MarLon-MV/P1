@@ -107,13 +107,7 @@ The measured time is higher than the estimate, which is expected since Edge Impu
 
 Setup, firmware upload, photo capture and testing are described step by step in [README.md](README.md), together with the structure of the repository. The Edge Impulse screenshots used in this report are in [docs/](docs/).
 
-## 7. Limitations and possible improvements
-
-- Small dataset (50 images per class, one camera, a few backgrounds): the model is likely to be sensitive to lighting, distance and background.
-
-- The inference time measured on the board (about 1157 ms) is higher than Edge Impulse's estimate (650 ms). The Edge Impulse value is only an estimate, not a measurement on this specific board and build.
-
-## 8. Conclusion
+## 7. Conclusion
 
 The project reached its goal: an object recognizer trained in Edge Impulse that runs on an Arduino Nano 33 BLE Sense and correctly classifies `coin`, `hard_case` and `pen` photos.
 
